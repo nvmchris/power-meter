@@ -18,7 +18,7 @@ The result is a good estimate of the power drawn from the wall, not an exact rea
 (monitors and other devices are not included). For exact numbers, measure once with a
 plug-in meter and adjust `BASE_WATTS` so the dashboard matches.
 
-Energy is only counted while the server is running. Gaps (off, suspended) are skipped.
+Energy is only counted while the server is running (see "Always on" below). Gaps (off, suspended) are skipped.
 
 RAPL is root-only by default. Optional, to enable it for normal users:
 
@@ -43,7 +43,19 @@ npm start
 Then open <http://127.0.0.1:8104>. Settings are environment variables, see
 [.env.example](.env.example). Data is stored in `data/power.db`.
 
-It also launches from project-hub.
+### Always on
+
+To count all the time, install it as a systemd user service (starts automatically,
+restarts on failure; settings can go into a `.env` file in the project root):
+
+```bash
+scripts/install-service.sh
+```
+
+Remove it again with `systemctl --user disable --now power-meter`.
+
+It also launches from project-hub. If the service already runs, a second instance just
+waits for the port, so energy is never counted twice.
 
 ## Test
 
