@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stromzähler</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Stromzähler</h1>
+        <p id="hint" class="muted">Lade …</p>
+      </header>
+
+      <section class="live">
+        <div class="big"><span id="total-w">–</span><small>Watt</small></div>
+        <ul class="parts">
+          <li><span>CPU</span><strong id="cpu-w">–</strong></li>
+          <li><span>Grafikkarte</span><strong id="gpu-w">–</strong></li>
+          <li><span>Rest + Netzteil</span><strong id="other-w">–</strong></li>
+        </ul>
+      </section>
+
+      <section class="tiles">
+        <div class="tile">
+          <span class="muted">Heute</span>
+          <strong id="today-kwh">–</strong>
+          <span id="today-cost" class="muted">–</span>
+        </div>
+        <div class="tile">
+          <span class="muted">Gesamt</span>
+          <strong id="total-kwh">–</strong>
+          <span id="total-cost" class="muted">–</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Letzte 24 Stunden</h2>
+        <svg id="chart" viewBox="0 0 600 180" role="img" aria-label="Leistung in Watt"></svg>
+      </section>
+
+      <section>
+        <h2>Pro Tag</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Tag</th>
+              <th>Laufzeit</th>
+              <th>Verbrauch</th>
+              <th>Kosten</th>
+            </tr>
+          </thead>
+          <tbody id="days"></tbody>
+        </table>
+      </section>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
