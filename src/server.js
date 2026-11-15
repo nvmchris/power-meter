@@ -16,6 +16,7 @@ const MAX_GAP_SAMPLES = 5; // longer gaps mean the computer slept: don't count t
 const HISTORY_HOURS = 24;
 const HISTORY_DAYS = 30;
 const MS_PER_HOUR = 3_600_000;
+const PORT_RETRY_MS = 5000;
 const WH_PER_KWH = 1000;
 
 const config = loadConfig();
@@ -78,7 +79,8 @@ const server = createServer((req, res) => {
   }
 });
 
-const timer = setInterval(sample, config.sampleMs);
+let timer = null;
+let waitingForPort = false;
 
 function shutdown() {
   clearInterval(timer);
@@ -89,8 +91,24 @@ function shutdown() {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-server.listen(config.port, config.host, () => {
+const listen = () => server.listen(config.port, config.host);
+
+// Another instance (usually the background service) already serves this port:
+// wait instead of crashing, so only one process ever counts energy.
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  if (!waitingForPort) console.log(`Port ${config.port} is in use, waiting for it to be free`);
+  waitingForPort = true;
+  setTimeout(listen, PORT_RETRY_MS);
+});
+
+server.on('listening', () => {
   const cpuSource = sources.rapl.length ? 'rapl' : sources.soc.length ? 'soc-sensor' : 'estimate';
   console.log(`power-meter on http://${config.host}:${config.port}`);
   console.log(`CPU power: ${cpuSource}, GPU sensors: ${sources.gpu.length}`);
+  waitingForPort = false;
+  previous = readSample(sources);
+  timer = setInterval(sample, config.sampleMs);
 });
+
+listen();

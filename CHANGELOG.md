@@ -11,3 +11,5 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Sampling of CPU and GPU power sensors with energy accumulated per minute in SQLite.
 - Dashboard with live watts, kWh and cost for today and in total, a 24-hour chart and daily totals.
 - Optional script to make the RAPL energy counters readable without root.
+- `scripts/install-service.sh` to run the meter continuously as a systemd user service.
+- A second instance waits for the port instead of crashing, so energy is never counted twice.
