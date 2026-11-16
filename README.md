@@ -57,8 +57,9 @@ project-hub (Tailscale/LAN). Put `HOST=127.0.0.1` into `.env` to keep it local-o
 
 Remove it again with `systemctl --user disable --now power-meter`.
 
-It also launches from project-hub. If the service already runs, a second instance just
-waits for the port, so energy is never counted twice.
+It is listed in project-hub as view-only (`"viewOnly": true`): the hub only opens it and
+cannot start or stop it. If you run `npm start` while the service is up, the second
+instance just waits for the port, so energy is never counted twice.
 
 ## Test
 
