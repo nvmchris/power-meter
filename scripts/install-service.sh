@@ -14,6 +14,9 @@ Description=Power Meter (counts the computer's electricity use)
 
 [Service]
 WorkingDirectory=$PROJECT_DIR
+# Reachable from the phone over Tailscale/LAN, like apps project-hub launches.
+# Set HOST=127.0.0.1 in .env to keep it local-only.
+Environment=HOST=0.0.0.0
 EnvironmentFile=-$PROJECT_DIR/.env
 ExecStart=$NODE $PROJECT_DIR/src/server.js
 Restart=on-failure
@@ -23,5 +26,6 @@ WantedBy=default.target
 EOF
 
 systemctl --user daemon-reload
-systemctl --user enable --now power-meter.service
+systemctl --user enable power-meter.service
+systemctl --user restart power-meter.service # also picks up a changed unit
 systemctl --user is-active power-meter.service

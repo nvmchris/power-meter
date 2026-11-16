@@ -52,6 +52,9 @@ restarts on failure; settings can go into a `.env` file in the project root):
 scripts/install-service.sh
 ```
 
+The service listens on all interfaces, so you can open it from your phone through
+project-hub (Tailscale/LAN). Put `HOST=127.0.0.1` into `.env` to keep it local-only.
+
 Remove it again with `systemctl --user disable --now power-meter`.
 
 It also launches from project-hub. If the service already runs, a second instance just
