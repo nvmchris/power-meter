@@ -1,12 +1,14 @@
 #!/usr/bin/env sh
-# Install power-meter as a systemd user service so it counts all the time
+# Build power-meter and install it as a systemd user service so it counts all the time
 # (starts at boot when lingering is enabled: loginctl enable-linger "$USER").
 set -eu
 
 PROJECT_DIR=$(cd "$(dirname "$0")/.." && pwd)
-NODE=$(command -v node) || { echo "node not found in PATH" >&2; exit 1; }
+command -v cargo >/dev/null || { echo "cargo not found in PATH" >&2; exit 1; }
+BIN="$PROJECT_DIR/target/release/power-meter"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
+(cd "$PROJECT_DIR" && cargo build --release)
 mkdir -p "$UNIT_DIR"
 cat > "$UNIT_DIR/power-meter.service" <<EOF
 [Unit]
@@ -18,7 +20,7 @@ WorkingDirectory=$PROJECT_DIR
 # Set HOST=127.0.0.1 in .env to keep it local-only.
 Environment=HOST=0.0.0.0
 EnvironmentFile=-$PROJECT_DIR/.env
-ExecStart=$NODE $PROJECT_DIR/src/server.js
+ExecStart=$BIN
 Restart=on-failure
 
 [Install]
