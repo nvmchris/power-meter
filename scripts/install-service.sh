@@ -16,9 +16,9 @@ Description=Power Meter (counts the computer's electricity use)
 
 [Service]
 WorkingDirectory=$PROJECT_DIR
-# Reachable from the phone over Tailscale/LAN, like apps project-hub launches.
-# Set HOST=127.0.0.1 in .env to keep it local-only.
-Environment=HOST=0.0.0.0
+# Loopback only: the dashboard has no login. Reach it over the tailnet with
+# `tailscale serve --bg --tcp 8104 tcp://127.0.0.1:8104`.
+Environment=HOST=127.0.0.1
 EnvironmentFile=-$PROJECT_DIR/.env
 ExecStart=$BIN
 Restart=on-failure

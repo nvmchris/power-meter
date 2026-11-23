@@ -54,8 +54,9 @@ scripts/install-service.sh
 
 The script builds the release binary and installs a unit that runs it.
 
-The service listens on all interfaces, so you can open it from your phone through
-project-hub (Tailscale/LAN). Put `HOST=127.0.0.1` into `.env` to keep it local-only.
+The service listens on 127.0.0.1 only, because the dashboard has no login. To open
+it from your phone over Tailscale, run once:
+`tailscale serve --bg --tcp 8104 tcp://127.0.0.1:8104`.
 
 Remove it again with `systemctl --user disable --now power-meter`.
 
