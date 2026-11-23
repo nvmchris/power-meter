@@ -1,6 +1,5 @@
 node_modules/
-dist/
-coverage/
+target/
 .env
 .env.*
 !.env.example
@@ -9,6 +8,5 @@ coverage/
 *.swp
 .DS_Store
 Thumbs.db
-npm-debug.log*
 .claude/
 data/
