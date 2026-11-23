@@ -28,16 +28,16 @@ sudo scripts/enable-rapl.sh
 
 ## Install
 
-Needs Linux and Node.js 24 or newer (uses the built-in `node:sqlite`).
+Needs Linux and a stable Rust toolchain (SQLite is bundled, a C compiler is required).
 
 ```bash
-npm install
+cargo build --release
 ```
 
 ## Run
 
 ```bash
-npm start
+cargo run --release
 ```
 
 Then open <http://127.0.0.1:8104>. Settings are environment variables, see
@@ -52,18 +52,21 @@ restarts on failure; settings can go into a `.env` file in the project root):
 scripts/install-service.sh
 ```
 
+The script builds the release binary and installs a unit that runs it.
+
 The service listens on all interfaces, so you can open it from your phone through
 project-hub (Tailscale/LAN). Put `HOST=127.0.0.1` into `.env` to keep it local-only.
 
 Remove it again with `systemctl --user disable --now power-meter`.
 
 It is listed in project-hub as view-only (`"viewOnly": true`): the hub only opens it and
-cannot start or stop it. If you run `npm start` while the service is up, the second
+cannot start or stop it. If you run `cargo run --release` while the service is up, the second
 instance just waits for the port, so energy is never counted twice.
 
 ## Test
 
 ```bash
-npm test
-npm run lint
+cargo test
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
 ```

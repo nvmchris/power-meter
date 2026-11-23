@@ -16,4 +16,5 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Ported the server from Node.js to Rust (axum, rusqlite) for a lower idle footprint; routes, JSON, settings and the `data/power.db` format are unchanged.
 - The background service listens on all interfaces so the phone can open it via project-hub.
