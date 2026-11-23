@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- The installed service binds 127.0.0.1 instead of 0.0.0.0, so the
+  unauthenticated dashboard is no longer open to the LAN (#12).
+
 ### Added
 
 - Sampling of CPU and GPU power sensors with energy accumulated per minute in SQLite.
