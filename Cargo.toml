@@ -1,6 +1,6 @@
 [package]
 name = "power-meter"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 description = "Counts how much electricity this computer uses and shows it on a local dashboard."
 authors = ["nvmchris"]
