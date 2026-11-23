@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-23
+
 ### Security
 
 - The installed service binds 127.0.0.1 instead of 0.0.0.0, so the
@@ -22,4 +24,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Ported the server from Node.js to Rust (axum, rusqlite) for a lower idle footprint; routes, JSON, settings and the `data/power.db` format are unchanged.
-- The background service listens on all interfaces so the phone can open it via project-hub.
+
+[Unreleased]: https://github.com/nvmchris/power-meter/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/nvmchris/power-meter/releases/tag/v1.0.0
