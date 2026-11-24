@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Dark purple and turquoise theme shared with the other homelab tools (#16).
+
 ## [1.0.0] - 2026-11-24
 
 ### Security
