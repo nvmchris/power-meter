@@ -137,7 +137,29 @@ struct Status<'a> {
     days: Vec<DayStatus>,
 }
 
-async fn handle(State(meter): State<Shared>, method: Method, uri: Uri) -> Response {
+/// Hardening headers: the page loads only its own files and cannot be framed.
+const SECURITY_HEADERS: [(&str, &str); 4] = [
+    (
+        "content-security-policy",
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    ),
+    ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"),
+    ("referrer-policy", "no-referrer"),
+];
+
+async fn handle(state: State<Shared>, method: Method, uri: Uri) -> Response {
+    let mut response = route(state, method, uri);
+    for (name, value) in SECURITY_HEADERS {
+        response.headers_mut().insert(
+            header::HeaderName::from_static(name),
+            header::HeaderValue::from_static(value),
+        );
+    }
+    response
+}
+
+fn route(State(meter): State<Shared>, method: Method, uri: Uri) -> Response {
     if method != Method::GET {
         return StatusCode::METHOD_NOT_ALLOWED.into_response();
     }
@@ -260,4 +282,17 @@ async fn main() {
         () = shutdown_signal() => {}
     }
     sampler.abort();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn security_headers_are_valid_header_values() {
+        for (name, value) in SECURITY_HEADERS {
+            header::HeaderName::from_static(name);
+            header::HeaderValue::from_static(value);
+        }
+    }
 }
