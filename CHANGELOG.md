@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- Update rusqlite to 0.43 (libsqlite3-sys 0.40, fixes RUSTSEC-2026-0459, bundled SQLite CVE).
+- Send CSP, `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` headers from the dashboard.
+
 ### Changed
 
 - Dark purple and turquoise theme shared with the other homelab tools (#16).
