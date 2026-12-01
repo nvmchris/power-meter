@@ -226,9 +226,7 @@ async fn shutdown_signal() {
 async fn main() {
     let config = Config::load(&|key| std::env::var(key).ok()).unwrap_or_else(|e| fail(e));
     let sources = discover_sources();
-    if let Some(dir) = std::path::Path::new(&config.db_path).parent() {
-        std::fs::create_dir_all(dir).unwrap_or_else(|e| fail(e));
-    }
+    store::prepare_storage(&config.db_path).unwrap_or_else(|e| fail(e));
     let store = Store::open(&config.db_path).unwrap_or_else(|e| fail(e));
     let previous = read_sample(&sources);
     let meter: Shared = Arc::new(Meter {

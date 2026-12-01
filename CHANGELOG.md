@@ -8,6 +8,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+- The data directory is created 0700 and `power.db` (and its WAL files) 0600 on unix; existing ones are tightened at startup (an existing directory only if you own it).
+- CI workflow runs with read-only `contents` permission.
 - Update rusqlite to 0.43 (libsqlite3-sys 0.40, fixes RUSTSEC-2026-0459, bundled SQLite CVE).
 - Send CSP, `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` headers from the dashboard.
 

@@ -30,6 +30,57 @@ pub struct Day {
     pub minutes: i64,
 }
 
+/// Creates the database's directory (0700) and file (0600) and tightens existing
+/// ones, WAL side files included. On non-unix this only creates the directory.
+/// An existing directory is only tightened when we own it, so a `DB_PATH` like
+/// `/tmp/power.db` never changes `/tmp`.
+pub fn prepare_storage(path: &str) -> std::io::Result<()> {
+    let path = std::path::Path::new(path);
+    let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+        let private = |p: &std::path::Path, mode| {
+            std::fs::set_permissions(p, std::fs::Permissions::from_mode(mode))
+        };
+        if let Some(dir) = dir {
+            std::fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(dir)?;
+        }
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .mode(0o600)
+            .open(path)?;
+        let ours = file.metadata()?.uid();
+        if let Some(dir) = dir {
+            if std::fs::metadata(dir)?.uid() == ours {
+                private(dir, 0o700)?;
+            }
+        }
+        private(path, 0o600)?;
+        for suffix in ["-wal", "-shm"] {
+            let mut side = path.as_os_str().to_owned();
+            side.push(suffix);
+            match private(std::path::Path::new(&side), 0o600) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+    #[cfg(not(unix))]
+    {
+        match dir {
+            Some(dir) => std::fs::create_dir_all(dir),
+            None => Ok(()),
+        }
+    }
+}
+
 /// Energy log: one row per minute, in watt-hours.
 pub struct Store {
     conn: Connection,
@@ -213,5 +264,34 @@ mod tests {
         for suffix in ["", "-wal", "-shm"] {
             let _ = std::fs::remove_file(format!("{path_str}{suffix}"));
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn storage_is_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let tmp = std::env::temp_dir().join(format!("power-meter-perm-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let dir = tmp.join("data");
+        let db = dir.join("power.db");
+        let db_str = db.to_str().unwrap();
+
+        prepare_storage(db_str).unwrap();
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&db), 0o600);
+
+        // Existing loose permissions (and WAL side files) are tightened.
+        let wal = dir.join("power.db-wal");
+        std::fs::write(&wal, "").unwrap();
+        for p in [&dir, &db, &wal] {
+            std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        prepare_storage(db_str).unwrap();
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&db), 0o600);
+        assert_eq!(mode(&wal), 0o600);
+        Store::open(db_str).unwrap();
+        std::fs::remove_dir_all(&tmp).unwrap();
     }
 }
