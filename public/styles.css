@@ -185,6 +185,12 @@ th {
   font-size: 0.875rem;
 }
 
+tbody th {
+  color: inherit;
+  font-weight: normal;
+  font-size: inherit;
+}
+
 tbody tr:hover {
   background: var(--surface-2);
 }
