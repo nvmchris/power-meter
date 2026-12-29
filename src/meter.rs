@@ -4,6 +4,8 @@ use serde::Serialize;
 
 const MICRO: f64 = 1e6;
 const SECONDS_PER_HOUR: f64 = 3600.0;
+/// A shorter measurement misses the daily rhythm, so nothing is projected from it.
+const MIN_PROJECTION_SECONDS: i64 = 24 * 3600;
 
 /// Power draw between two samples, in watts.
 #[derive(Debug, Clone, Serialize)]
@@ -33,6 +35,14 @@ pub fn cpu_load(prev: CpuTimes, cur: CpuTimes) -> f64 {
         return 0.0;
     }
     (1.0 - (cur.idle - prev.idle) / total).clamp(0.0, 1.0)
+}
+
+/// Estimated energy of a whole month: the average rate of the measured time so far
+/// (from the month's start or the first sample) applied to the rest of the month.
+pub fn projected_wh(wh: f64, start: i64, end: i64, since: i64, now: i64) -> Option<f64> {
+    let measured = now - start.max(since);
+    (measured >= MIN_PROJECTION_SECONDS)
+        .then(|| wh + wh / measured as f64 * (end - now).max(0) as f64)
 }
 
 fn cpu_power(
@@ -91,6 +101,18 @@ pub fn watt_hours(watts: f64, dt_sec: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn projects_the_month_from_the_measured_time() {
+        const DAY: i64 = 24 * 3600;
+        let (start, end) = (100 * DAY, 130 * DAY);
+        let at = |since, now| projected_wh(10.0, start, end, since, now);
+        assert_eq!(at(0, start + 10 * DAY), Some(30.0));
+        // Measuring began mid-month: nothing is invented for the time before.
+        assert_eq!(at(start + 10 * DAY, start + 20 * DAY), Some(20.0));
+        assert_eq!(at(0, start + DAY - 1), None);
+        assert_eq!(at(start + 10 * DAY, start + 10 * DAY + 60), None);
+    }
     use crate::config::from_pairs;
     use crate::sensors::RaplDomain;
     use std::path::PathBuf;

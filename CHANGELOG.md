@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Energy and cost per month, with an estimate for the whole running month (#28).
+
+### Fixed
+
+- Polling no longer reads every stored minute: past days are summed once and cached (#28).
+
 ### Security
 
 - The data directory is created 0700 and `power.db` (and its WAL files) 0600 on unix; existing ones are tightened at startup (an existing directory only if you own it).

@@ -1,7 +1,12 @@
 # power-meter
 
 Counts how much electricity this computer uses and shows it on a local dashboard:
-live watts, kWh and cost for today and in total, a 24-hour chart and a per-day table.
+live watts, kWh and cost for today and in total, a 24-hour chart, and tables per month and per day.
+
+The running month also gets an estimate (from 24 hours of measurement on): the average rate
+since the month's start, or since the first sample, carried on to the month's end. Past days
+are summed once per start and cached, so restart the service after editing the database or
+changing the timezone.
 
 Owner: nvmchris
 

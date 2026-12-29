@@ -93,6 +93,30 @@ function drawDays(days, money) {
   $('days').replaceChildren(...rows);
 }
 
+function monthRow(label, cells) {
+  const row = document.createElement('tr');
+  row.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: label }));
+  for (const text of cells) {
+    row.append(Object.assign(document.createElement('td'), { textContent: text }));
+  }
+  return row;
+}
+
+function drawMonths(months, projection, money) {
+  const rows = months.flatMap((month) => {
+    const name = new Date(`${month.month}-01T00:00`).toLocaleDateString('de', {
+      month: 'long',
+      year: 'numeric',
+    });
+    const hours = `${number(month.minutes / 60, 1)} h`;
+    const row = monthRow(name, [hours, kwh(month.kwh), money(month.cost)]);
+    if (month.month !== projection?.month) return [row];
+    const estimate = [kwh(projection.kwh), money(projection.cost)].map((text) => `ca. ${text}`);
+    return [row, monthRow(`${name}: Hochrechnung (Schätzung)`, ['–', ...estimate])];
+  });
+  $('months').replaceChildren(...rows);
+}
+
 async function refresh() {
   try {
     const data = await (await fetch('api/status')).json();
@@ -111,6 +135,7 @@ async function refresh() {
     $('total-cost').textContent = money(data.total.cost);
     drawChart(data.series);
     drawDays(data.days, money);
+    drawMonths(data.months, data.projection, money);
   } catch {
     $('hint').textContent = 'Keine Verbindung zum Server';
   }

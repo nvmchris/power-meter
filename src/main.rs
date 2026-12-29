@@ -8,13 +8,13 @@ use axum::http::{header, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::Router;
 use config::Config;
-use meter::{compute_power, watt_hours, Power};
+use meter::{compute_power, projected_wh, watt_hours, Power};
 use sensors::{discover_sources, now_ms, read_sample, Sample, Sources};
 use serde::Serialize;
 use std::io::ErrorKind;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
-use store::{Day, Energy, SeriesPoint, Store, Totals};
+use store::{Day, Energy, Month, SeriesPoint, Store, Totals};
 use tokio::net::TcpListener;
 use tokio::time::{interval_at, sleep, Instant, MissedTickBehavior};
 
@@ -27,7 +27,7 @@ const STATIC_FILES: [(&str, &str, &str); 3] = [
 ];
 const MAX_GAP_SAMPLES: u64 = 5; // longer gaps mean the computer slept: don't count them
 const HISTORY_HOURS: i64 = 24;
-const HISTORY_DAYS: i64 = 30;
+const HISTORY_DAYS: usize = 30;
 const MS_PER_HOUR: i64 = 3_600_000;
 const PORT_RETRY: Duration = Duration::from_secs(5);
 const WH_PER_KWH: f64 = 1000.0;
@@ -75,35 +75,69 @@ impl Meter {
     }
 
     fn status(&self) -> rusqlite::Result<Status<'_>> {
-        let state = self.lock();
-        let store = &state.store;
-        let price = self.config.price_per_kwh;
+        let mut state = self.lock();
+        let store = &mut state.store;
+        let now = now_ms();
+        let history = store.history(now, HISTORY_DAYS)?;
+        let span = store.month_span(now)?;
+        let projection = history
+            .months
+            .iter()
+            .find(|m| m.month == span.month)
+            .zip(history.since)
+            .and_then(|(m, since)| {
+                projected_wh(m.wh, span.start, span.end, since, now.div_euclid(1000))
+            })
+            .map(|wh| Projection {
+                month: span.month,
+                kwh: wh / WH_PER_KWH,
+                cost: self.cost(wh),
+            });
+        let today = store.totals_since(store.local_midnight_ms()?)?;
+        let series = store.series_since(now - HISTORY_HOURS * MS_PER_HOUR)?;
         Ok(Status {
             now: state.latest.clone(),
-            today: self.energy(store.totals_since(store.local_midnight_ms()?)?),
-            total: self.energy(store.totals_since(0)?),
-            price_per_kwh: price,
+            today: self.energy(today),
+            total: self.energy(Totals {
+                wh: history.wh,
+                since: history.since,
+            }),
+            price_per_kwh: self.config.price_per_kwh,
             currency: &self.config.currency,
-            series: store.series_since(now_ms() - HISTORY_HOURS * MS_PER_HOUR)?,
-            days: store
-                .days(HISTORY_DAYS)?
+            series,
+            days: history
+                .days
                 .into_iter()
                 .map(|Day { day, wh, minutes }| DayStatus {
                     day,
                     wh,
                     minutes,
                     kwh: wh / WH_PER_KWH,
-                    cost: wh / WH_PER_KWH * price,
+                    cost: self.cost(wh),
                 })
                 .collect(),
+            months: history
+                .months
+                .into_iter()
+                .map(|Month { month, wh, minutes }| MonthStatus {
+                    month,
+                    minutes,
+                    kwh: wh / WH_PER_KWH,
+                    cost: self.cost(wh),
+                })
+                .collect(),
+            projection,
         })
     }
 
+    fn cost(&self, wh: f64) -> f64 {
+        wh / WH_PER_KWH * self.config.price_per_kwh
+    }
+
     fn energy(&self, totals: Totals) -> EnergyStatus {
-        let kwh = totals.wh / WH_PER_KWH;
         EnergyStatus {
-            kwh,
-            cost: kwh * self.config.price_per_kwh,
+            kwh: totals.wh / WH_PER_KWH,
+            cost: self.cost(totals.wh),
             since: totals.since,
         }
     }
@@ -126,6 +160,22 @@ struct DayStatus {
 }
 
 #[derive(Serialize)]
+struct MonthStatus {
+    month: String,
+    minutes: i64,
+    kwh: f64,
+    cost: f64,
+}
+
+/// Estimate for the whole running month.
+#[derive(Serialize)]
+struct Projection {
+    month: String,
+    kwh: f64,
+    cost: f64,
+}
+
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Status<'a> {
     now: Option<Power>,
@@ -135,6 +185,8 @@ struct Status<'a> {
     currency: &'a str,
     series: Vec<SeriesPoint>,
     days: Vec<DayStatus>,
+    months: Vec<MonthStatus>,
+    projection: Option<Projection>,
 }
 
 /// Hardening headers: the page loads only its own files and cannot be framed.
